@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, FolderDown } from 'lucide-react';
 import { BRAND } from '../data/brand';
+import { GARMENTS } from '../data/garments';
+import { downloadAllDesignsZip } from '../utils/downloadAllDesignsZip';
 import { StressEmblem } from './StressEmblem';
 import { StressWordmark } from './StressWordmark';
 
@@ -17,6 +19,17 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'joined' | 'error'>('idle');
+  const [zipProgress, setZipProgress] = useState<number | null>(null);
+
+  const handleDownloadZip = async () => {
+    if (zipProgress !== null) return;
+    setZipProgress(0);
+    try {
+      await downloadAllDesignsZip(GARMENTS, setZipProgress);
+    } finally {
+      setZipProgress(null);
+    }
+  };
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,6 +149,19 @@ export const Footer: React.FC<FooterProps> = ({
           <span>© 2026 stress · Composed Under Pressure.</span>
 
           <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={zipProgress !== null}
+              className="inline-flex items-center gap-1.5 text-[#1F3D2B] font-medium hover:underline underline-offset-4 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <FolderDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {zipProgress !== null
+                  ? `Packaging All 70 Designs (${zipProgress}%)`
+                  : 'Download All 70 Designs (.ZIP)'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={onOpenFounderArchive}

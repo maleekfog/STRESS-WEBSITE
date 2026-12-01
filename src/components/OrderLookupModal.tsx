@@ -60,10 +60,29 @@ export const OrderLookupModal: React.FC<OrderLookupModalProps> = ({
 
       const res = await fetch(`/api/preorders/lookup?${params.toString()}`);
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Could not retrieve pre-order allocation.');
+      const serverOrders: PreOrderRecord[] =
+        res.ok && Array.isArray(data.orders) ? (data.orders as PreOrderRecord[]) : [];
+
+      const localMatches = recentOrders.filter((o) => {
+        if (trimmedCode && trimmedEmail) {
+          return (
+            o.orderId.toUpperCase() === trimmedCode.toUpperCase() &&
+            o.customer.email.toLowerCase() === trimmedEmail.toLowerCase()
+          );
+        }
+        if (trimmedCode) {
+          return o.orderId.toUpperCase() === trimmedCode.toUpperCase();
+        }
+        return o.customer.email.toLowerCase() === trimmedEmail.toLowerCase();
+      });
+
+      const mergedMap = new Map<string, PreOrderRecord>();
+      for (const order of [...serverOrders, ...localMatches]) {
+        if (!mergedMap.has(order.orderId)) {
+          mergedMap.set(order.orderId, order);
+        }
       }
-      setResults(Array.isArray(data.orders) ? data.orders : []);
+      setResults(Array.from(mergedMap.values()));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lookup failed.');
     } finally {

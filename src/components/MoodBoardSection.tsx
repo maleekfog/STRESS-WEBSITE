@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Download, FileSpreadsheet, Layers, SlidersHorizontal } from 'lucide-react';
+import { Download, FileSpreadsheet, FolderDown, Layers, SlidersHorizontal } from 'lucide-react';
 import { BRAND, BRAND_PIGMENTS, COLLECTIONS, EDITORIAL_MOOD_PLATES } from '../data/brand';
 import { CollectionId, CustomGarmentOverrides, Garment } from '../types/garment';
+import { downloadAllDesignsZip } from '../utils/downloadAllDesignsZip';
 import { exportManufacturerDossierPdf } from '../utils/exportManufacturerPdf';
 import { RedesignedGarment } from './RedesignedGarment';
 
@@ -19,7 +20,7 @@ export const MoodBoardSection: React.FC<MoodBoardSectionProps> = ({
   onOpenTechPack,
 }) => {
   const [selectedCollection, setSelectedCollection] = useState<'all' | CollectionId>('all');
-  const [pdfStatus, setPdfStatus] = useState<'idle' | 'moodboard' | 'manufacturer'>('idle');
+  const [pdfStatus, setPdfStatus] = useState<'idle' | 'moodboard' | 'manufacturer' | 'zip'>('idle');
   const [pdfProgress, setPdfProgress] = useState(0);
 
   const visibleGarments = useMemo(
@@ -70,6 +71,17 @@ export const MoodBoardSection: React.FC<MoodBoardSectionProps> = ({
     }
   };
 
+  const handleDownloadZip = async () => {
+    if (pdfStatus !== 'idle') return;
+    setPdfStatus('zip');
+    setPdfProgress(0);
+    try {
+      await downloadAllDesignsZip(visibleGarments, setPdfProgress);
+    } finally {
+      setPdfStatus('idle');
+    }
+  };
+
   return (
     <section
       id="mood-board"
@@ -93,6 +105,19 @@ export const MoodBoardSection: React.FC<MoodBoardSectionProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={pdfStatus !== 'idle'}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium bg-[#1A1512] text-[#F5F0E6] rounded-md hover:bg-[#322B24] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              <FolderDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {pdfStatus === 'zip'
+                  ? `Zipping (${pdfProgress}%)`
+                  : `Download ZIP (${visibleGarments.length})`}
+              </span>
+            </button>
             <button
               type="button"
               onClick={handleDownloadMoodBoardPdf}

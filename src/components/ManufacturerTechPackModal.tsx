@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, FileSpreadsheet, Layers, X } from 'lucide-react';
+import { Download, FileSpreadsheet, FolderDown, Layers, X } from 'lucide-react';
 import { BRAND_PIGMENTS, COLLECTIONS, FACTORY_TRIM_STANDARDS } from '../data/brand';
 import { CollectionId, Garment, GarmentAngle } from '../types/garment';
+import { downloadAllDesignsZip } from '../utils/downloadAllDesignsZip';
 import { exportManufacturerDossierPdf } from '../utils/exportManufacturerPdf';
 import { RedesignedGarment, TurnaroundQuadrant } from './RedesignedGarment';
 
@@ -28,7 +29,7 @@ export const ManufacturerTechPackModal: React.FC<ManufacturerTechPackModalProps>
   const [collectionFilter, setCollectionFilter] = useState<'all' | CollectionId>('all');
   const [selectedId, setSelectedId] = useState<string>(initialGarmentId ?? garments[0]?.id ?? '');
   const [activeAngle, setActiveAngle] = useState<GarmentAngle>('front');
-  const [exportState, setExportState] = useState<'idle' | 'full' | 'single' | 'moodboard'>('idle');
+  const [exportState, setExportState] = useState<'idle' | 'full' | 'single' | 'moodboard' | 'zip'>('idle');
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -60,12 +61,14 @@ export const ManufacturerTechPackModal: React.FC<ManufacturerTechPackModalProps>
 
   const activeCollection = COLLECTIONS.find((c) => c.id === activeGarment.collectionId);
 
-  const handleExport = async (type: 'full' | 'single' | 'moodboard') => {
+  const handleExport = async (type: 'full' | 'single' | 'moodboard' | 'zip') => {
     if (exportState !== 'idle') return;
     setExportState(type);
     setProgress(0);
     try {
-      if (type === 'single') {
+      if (type === 'zip') {
+        await downloadAllDesignsZip(filteredList, setProgress);
+      } else if (type === 'single') {
         await exportManufacturerDossierPdf(
           [activeGarment],
           'manufacturer',
@@ -117,6 +120,19 @@ export const ManufacturerTechPackModal: React.FC<ManufacturerTechPackModalProps>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport('zip')}
+              disabled={exportState !== 'idle'}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#1A1512] text-[#F5F0E6] rounded hover:bg-[#322B24] transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              <FolderDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {exportState === 'zip'
+                  ? `Packaging (${progress}%)`
+                  : `All Designs ZIP (${filteredList.length})`}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => handleExport('moodboard')}
